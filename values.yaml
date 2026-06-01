@@ -1,0 +1,62 @@
+opentelemetry-collector:
+  mode: deployment
+
+  # Use alternateConfig for 100% control — no default receivers injected
+  alternateConfig:
+    extensions:
+      health_check:
+        endpoint: ${env:MY_POD_IP}:13133
+
+    receivers:
+      sqlquery:
+        driver: postgres
+        datasource: ${env:DB_URI}   
+        queries:
+          - sql: "SELECT count(*) AS active_users FROM users WHERE active = true"
+            metrics:
+              - metric_name: myapp.active_users
+                value_column: active_users
+                value_type: int
+                data_type: gauge
+
+    processors:
+      batch: {}
+      memory_limiter:
+        check_interval: 5s
+        limit_percentage: 80
+        spike_limit_percentage: 25
+
+    exporters:
+      debug: {}   # prints to collector logs — good for testing
+
+    service:
+      extensions:
+        - health_check
+      pipelines:
+        metrics:
+          receivers:
+            - sqlquery
+          processors:
+            - memory_limiter
+            - batch
+          exporters:
+            - debug
+
+  # Turn off all the default ports we don't need
+  ports:
+    otlp:
+      enabled: false
+    otlp-http:
+      enabled: false
+    jaeger-compact:
+      enabled: false
+    jaeger-thrift:
+      enabled: false
+    jaeger-grpc:
+      enabled: false
+    zipkin:
+      enabled: false
+
+  # Skip the default configMap — alternateConfig handles it
+  configMap:
+    create: true

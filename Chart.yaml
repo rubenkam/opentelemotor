@@ -1,0 +1,9 @@
+apiVersion: v2
+name: my-otel-collector
+version: 0.1.0
+description: My OpenTelemetry Collector wrapper
+type: application
+dependencies:
+  - name: opentelemetry-collector
+    version: 0.158.0
+    repository: https://open-telemetry.github.io/opentelemetry-helm-charts
